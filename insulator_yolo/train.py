@@ -91,6 +91,13 @@ def parse_args(argv=None):
     if args.name is None:
         args.name = f"cplid_yolov8n_{args.profile}"
 
+    # ultralytics 会把相对路径解析到它自己的全局 runs 目录（如 C:\Users\<用户名>\runs），
+    # 而不是当前工作目录。统一转绝对路径，避免训练产物跑到项目外面。
+    for key in ("project", "data"):
+        val = getattr(args, key)
+        if val is not None and not Path(val).is_absolute():
+            setattr(args, key, (HERE / Path(val)).resolve())
+
     return args
 
 

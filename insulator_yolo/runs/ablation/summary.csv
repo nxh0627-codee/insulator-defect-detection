@@ -1,0 +1,2 @@
+﻿group,desc,imgsz,batch,epochs,status,mAP50,mAP50_95,precision,recall,insulator_AP50,defect_AP50,defect_AP50_95,minutes
+A,基线：320 / 无过采样 / 原 BCE 损失,320,16,30,done,0.9797,0.7156,0.9419,0.916,0.9803,0.9791,0.5992,52.0

@@ -34,7 +34,14 @@ def parse_args(argv=None):
     ap.add_argument("--project", type=Path, default=HERE / "runs" / "detect",
                     help="结果输出根目录")
     ap.add_argument("--name", default=None, help="输出子目录名，默认 eval_<权重所在目录>")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+
+    # 同 train.py：ultralytics 把相对路径解析到全局 runs 目录，这里统一转绝对路径
+    for key in ("project", "data", "weights"):
+        val = getattr(args, key)
+        if val is not None and not Path(val).is_absolute():
+            setattr(args, key, (HERE / Path(val)).resolve())
+    return args
 
 
 def main(argv=None):
