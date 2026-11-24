@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>输电线路绝缘子缺陷检测 · 演示系统</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--muted:#94a3b8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--accent:#38bdf8;}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.6 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 24px;border-bottom:1px solid #334155;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  h1{font-size:18px;margin:0;font-weight:600}
+  header .sub{color:var(--muted);font-size:12px}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:18px 24px 40px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid #334155;border-radius:10px;padding:14px}
+  #drop{border:2px dashed #475569;border-radius:10px;min-height:420px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:#0b1220}
+  #drop.hot{border-color:var(--accent);background:#0e1a2b}
+  #drop .hint{color:var(--muted);text-align:center;padding:24px;pointer-events:none}
+  #cv{max-width:100%;display:none}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  button{background:#334155;color:var(--ink);border:1px solid #475569;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}
+  button:hover{background:#3f4f66}
+  button.primary{background:var(--accent);color:#04202e;border-color:var(--accent);font-weight:600}
+  label{color:var(--muted);font-size:12px}
+  select,input[type=range]{background:#0b1220;color:var(--ink);border:1px solid #475569;border-radius:6px;padding:4px 6px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #334155;vertical-align:top}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  .kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .kpi div{background:#0b1220;border:1px solid #334155;border-radius:8px;padding:10px}
+  .kpi .v{font-size:20px;font-weight:600}
+  .kpi .k{color:var(--muted);font-size:12px}
+  .verdict{border-radius:8px;padding:10px 12px;font-weight:600;margin-top:10px}
+  .v-defect{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.4)}
+  .v-ok{background:rgba(34,197,94,.15);color:#86efac;border:1px solid rgba(34,197,94,.4)}
+  .v-none{background:#0b1220;color:var(--muted);border:1px solid #334155}
+  .mono{font-family:Consolas,monospace;font-size:12px;color:var(--muted)}
+  .badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;border:1px solid #475569;color:var(--muted)}
+  #status{color:var(--muted);font-size:12px;min-height:18px}
+  #selftest{display:none}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>输电线路绝缘子缺陷检测 · 演示系统</h1>
+  <span class="sub">YOLOv8 + ONNX Runtime Web · 纯离线 · 浏览器内推理</span>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <div class="row">
+        <button class="primary" id="btnFile">选择图片</button>
+        <button id="btnSample">载入样例</button>
+        <label>工作点
+          <select id="confSel">
+            <option value="0.05">筛查 conf=0.05（检出优先）</option>
+            <option value="0.25" selected>默认 conf=0.25</option>
+            <option value="0.35">保守 conf=0.35（零误报）</option>
+          </select>
+        </label>
+        <span class="badge" id="modelBadge">模型加载中…</span>
+      </div>
+      <div id="drop">
+        <div class="hint" id="hint">把无人机巡检图片拖到这里，或点「选择图片」<br><span class="mono">支持 jpg / png，全部在本机完成，不上传</span></div>
+        <canvas id="cv"></canvas>
+      </div>
+      <div class="legend">
+        <span><i style="background:#38bdf8"></i>绝缘子 insulator</span>
+        <span><i style="background:#ef4444"></i>缺陷 defect</span>
+      </div>
+      <div id="status"></div>
+      <input type="file" id="file" accept="image/*" hidden>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card" style="margin-bottom:14px">
+      <div class="kpi">
+        <div><div class="v" id="kIns">–</div><div class="k">绝缘子数量</div></div>
+        <div><div class="v" id="kDef">–</div><div class="k">缺陷数量</div></div>
+        <div><div class="v" id="kConf">–</div><div class="k">最高缺陷置信度</div></div>
+        <div><div class="v" id="kTime">–</div><div class="k">推理耗时</div></div>
+      </div>
+      <div class="verdict v-none" id="verdict">等待图片…</div>
+    </div>
+    <div class="card">
+      <div style="color:var(--muted);font-size:12px;margin-bottom:8px">检测框明细</div>
+      <table>
+        <thead><tr><th>类别</th><th>置信度</th><th>位置 (x1,y1)-(x2,y2)</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="3" class="mono">—</td></tr></tbody>
+      </table>
+    </div>
+  </aside>
+</main>
+
+<pre id="selftest"></pre>
+
+<script src="assets/ort.min.js"></script>
+<script>
+const SIZE = 640;
+const NAMES = ["insulator", "defect"];
+const COLORS = ["#38bdf8", "#ef4444"];
+const IOU_THR = 0.45;
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const drop = document.getElementById('drop');
+const hint = document.getElementById('hint');
+const statusEl = document.getElementById('status');
+const badge = document.getElementById('modelBadge');
+
+let session = null, inputName = null, curConf = 0.25;
+
+ort.env.wasm.wasmPaths = 'assets/';
+ort.env.wasm.numThreads = 1;          // 单线程最稳，避免 COOP/COEP 要求
+ort.env.logLevel = 'error';
+
+async function initModel() {
+  const t0 = performance.now();
+  try {
+    session = await ort.InferenceSession.create('assets/best.onnx', {
+      executionProviders: ['wasm'],
+      graphOptimizationLevel: 'all'
+    });
+    inputName = session.inputNames[0];
+    const out = session.outputNames[0];
+    badge.textContent = `模型就绪 ${(performance.now() - t0).toFixed(0)} ms`;
+    badge.style.color = '#86efac';
+    selftestLog({ stage: 'model-ready', ms: +(performance.now() - t0).toFixed(0), input: inputName, output: out });
+  } catch (e) {
+    badge.textContent = '模型加载失败';
+    badge.style.color = '#fca5a5';
+    statusEl.textContent = '模型加载失败：' + e.message + '（请用 启动演示.bat 启动，不要直接双击 html）';
+    selftestLog({ stage: 'model-error', error: String(e && e.message || e) });
+    throw e;
+  }
+}
+
+function letterbox(img) {
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  const r = Math.min(SIZE / w, SIZE / h);
+  const nw = Math.round(w * r), nh = Math.round(h * r);
+  const dx = Math.floor((SIZE - nw) / 2), dy = Math.floor((SIZE - nh) / 2);
+  const off = document.createElement('canvas');
+  off.width = SIZE; off.height = SIZE;
+  const octx = off.getContext('2d');
+  octx.fillStyle = 'rgb(114,114,114)';
+  octx.fillRect(0, 0, SIZE, SIZE);
+  octx.drawImage(img, dx, dy, nw, nh);
+  const data = octx.getImageData(0, 0, SIZE, SIZE).data;
+  const f = new Float32Array(3 * SIZE * SIZE);
+  const plane = SIZE * SIZE;
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    f[p] = data[i] / 255;
+    f[plane + p] = data[i + 1] / 255;
+    f[2 * plane + p] = data[i + 2] / 255;
+  }
+  return { tensor: new ort.Tensor('float32', f, [1, 3, SIZE, SIZE]), r, dx, dy, w, h };
+}
+
+function iou(a, b) {
+  const x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]);
+  const x2 = Math.min(a[2], b[2]), y2 = Math.min(a[3], b[3]);
+  const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+  const ua = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter;
+  return inter / (ua + 1e-9);
+}
+
+function nms(boxes, idxs, thr) {
+  const keep = [];
+  const order = idxs.slice().sort((i, j) => boxes[j].score - boxes[i].score);
+  while (order.length) {
+    const i = order.shift();
+    keep.push(i);
+    for (let k = order.length - 1; k >= 0; k--) {
+      if (iou(boxes[i].xyxy, boxes[order[k]].xyxy) > thr) order.splice(k, 1);
+    }
+  }
+  return keep;
+}
+
+function decode(out, geo, confThr) {
+  // out: Float32Array [1, 6, 8400]，6 = 4(box) + 2(cls)
+  const [, ch, n] = out.dims;
+  const d = out.data;
+  const boxes = [];
+  for (let i = 0; i < n; i++) {
+    let best = -1, cls = 0;
+    for (let c = 0; c < ch - 4; c++) {
+      const s = d[(4 + c) * n + i];
+      if (s > best) { best = s; cls = c; }
+    }
+    if (best < confThr) continue;
+    const cx = d[0 * n + i], cy = d[1 * n + i], w = d[2 * n + i], h = d[3 * n + i];
+    boxes.push({
+      cls, score: best,
+      xyxy: [
+        (cx - w / 2 - geo.dx) / geo.r,
+        (cy - h / 2 - geo.dy) / geo.r,
+        (cx + w / 2 - geo.dx) / geo.r,
+        (cy + h / 2 - geo.dy) / geo.r
+      ]
+    });
+  }
+  const kept = [];
+  for (let c = 0; c < ch - 4; c++) {
+    const idxs = boxes.map((b, i) => b.cls === c ? i : -1).filter(i => i >= 0);
+    for (const k of nms(boxes, idxs, IOU_THR)) kept.push(boxes[k]);
+  }
+  kept.sort((a, b) => b.score - a.score);
+  return kept;
+}
+
+function draw(img, dets) {
+  cv.width = img.naturalWidth || img.width;
+  cv.height = img.naturalHeight || img.height;
+  cv.style.display = 'block';
+  hint.style.display = 'none';
+  ctx.drawImage(img, 0, 0);
+  const lw = Math.max(3, cv.width / 320);
+  for (const d of dets) {
+    const [x1, y1, x2, y2] = d.xyxy;
+    ctx.strokeStyle = COLORS[d.cls];
+    ctx.lineWidth = lw;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    const label = `${NAMES[d.cls]} ${d.score.toFixed(2)}`;
+    ctx.font = `${Math.max(14, cv.width / 45)}px Consolas,monospace`;
+    const tw = ctx.measureText(label).width;
+    const th = Math.max(14, cv.width / 45) + 8;
+    const ty = y1 - th < 0 ? y1 : y1 - th;
+    ctx.fillStyle = COLORS[d.cls];
+    ctx.fillRect(x1, ty, tw + 10, th);
+    ctx.fillStyle = '#04202e';
+    ctx.fillText(label, x1 + 5, ty + th - 6);
+  }
+}
+
+function renderStats(dets, ms) {
+  const ins = dets.filter(d => d.cls === 0), def = dets.filter(d => d.cls === 1);
+  const maxDef = def.length ? Math.max(...def.map(d => d.score)) : 0;
+  document.getElementById('kIns').textContent = ins.length;
+  document.getElementById('kDef').textContent = def.length;
+  document.getElementById('kConf').textContent = def.length ? maxDef.toFixed(3) : '—';
+  document.getElementById('kTime').textContent = ms.toFixed(0) + ' ms';
+  const v = document.getElementById('verdict');
+  if (def.length) {
+    v.className = 'verdict v-defect';
+    v.textContent = `检出缺陷 ${def.length} 处（最高置信度 ${maxDef.toFixed(2)}）→ 建议人工复核`;
+  } else if (ins.length) {
+    v.className = 'verdict v-ok';
+    v.textContent = '未检出缺陷 → 正常';
+  } else {
+    v.className = 'verdict v-none';
+    v.textContent = `当前阈值 ${curConf} 下无检测框 → 需降低工作点重试`;
+  }
+  const tb = document.getElementById('rows');
+  tb.innerHTML = dets.length ? dets.map(d => {
+    const [x1, y1, x2, y2] = d.xyxy.map(v => v.toFixed(0));
+    return `<tr><td style="color:${COLORS[d.cls]}">${NAMES[d.cls]}</td><td>${d.score.toFixed(3)}</td><td class="mono">(${x1},${y1})-(${x2},${y2})</td></tr>`;
+  }).join('') : '<tr><td colspan="3" class="mono">—</td></tr>';
+}
+
+async function runImage(img) {
+  if (!session) { statusEl.textContent = '模型尚未就绪'; return; }
+  statusEl.textContent = '推理中…';
+  const t0 = performance.now();
+  const geo = letterbox(img);
+  const feeds = {};
+  feeds[inputName] = geo.tensor;
+  const out = await session.run(feeds);
+  const res = out[session.outputNames[0]];
+  const dets = decode(res, geo, curConf);
+  const ms = performance.now() - t0;
+  draw(img, dets);
+  renderStats(dets, ms);
+  statusEl.textContent = `完成：${dets.length} 个框 · 图像 ${geo.w}×${geo.h} → letterbox 640×640`;
+  selftestLog({ stage: 'infer', boxes: dets.length, ms: +ms.toFixed(0),
+    top: dets.slice(0, 3).map(d => ({ c: NAMES[d.cls], s: +d.score.toFixed(3), xyxy: d.xyxy.map(v => +v.toFixed(1)) })) });
+}
+
+function selftestLog(o) {
+  const el = document.getElementById('selftest');
+  el.textContent += JSON.stringify(o) + '\n';
+  if (o.stage === 'infer') document.title = 'SELFTEST_OK ' + JSON.stringify(o);
+}
+
+// ---- 交互
+document.getElementById('btnFile').onclick = () => document.getElementById('file').click();
+document.getElementById('file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => runImage(img);
+  img.src = URL.createObjectURL(f);
+};
+document.getElementById('confSel').onchange = e => {
+  curConf = parseFloat(e.target.value);
+  if (cv.style.display === 'block') statusEl.textContent = '阈值已改，请重新选图（v0.1 不做结果缓存）';
+};
+document.getElementById('btnSample').onclick = async () => {
+  const img = new Image();
+  img.onload = () => runImage(img);
+  img.src = 'assets/sample/1400.jpg';
+};
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('hot'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('hot'); }));
+drop.addEventListener('drop', e => {
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => runImage(img);
+  img.src = URL.createObjectURL(f);
+});
+
+// ---- 启动
+(async () => {
+  await initModel();
+  if (new URLSearchParams(location.search).has('selftest')) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => runImage(img).catch(e => selftestLog({ stage: 'infer-error', error: String(e) }));
+    img.onerror = () => selftestLog({ stage: 'infer-error', error: 'sample image load failed' });
+    img.src = 'assets/sample/1400.jpg?' + Date.now();
+  }
+})();
+</script>
+</body>
+</html>

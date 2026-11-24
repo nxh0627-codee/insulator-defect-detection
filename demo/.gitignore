@@ -1,0 +1,8 @@
+# 大文件不入库（约 54 MB），按 README-演示说明.md 的步骤本地重新生成
+assets/*.onnx
+assets/*.wasm
+assets/ort*.js
+assets/*.mjs
+
+# 保留样例图与全部源码
+!assets/sample/
