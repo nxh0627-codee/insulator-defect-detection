@@ -1,0 +1,25 @@
+{
+  "weights": "E:\\专业综合能力提升\\insulator_yolo\\runs\\ablation\\B_oversample_320\\weights\\best.pt",
+  "split": "val",
+  "imgsz": 320,
+  "images": null,
+  "instances": 319,
+  "mAP50": 0.983,
+  "mAP50-95": 0.7469,
+  "precision": 0.9339,
+  "recall": 0.9663,
+  "per_class": [
+    {
+      "class_id": 0,
+      "class_name": "insulator",
+      "AP50": 0.9768,
+      "AP50-95": 0.8262
+    },
+    {
+      "class_id": 1,
+      "class_name": "defect",
+      "AP50": 0.9892,
+      "AP50-95": 0.6675
+    }
+  ]
+}

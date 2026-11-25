@@ -47,8 +47,8 @@ GROUPS = [
     dict(id="D", name="D_focal_os_320", data=OS2_DATA, imgsz=320, batch=16,
          extra=["--focal-gamma", "1.5", "--focal-alpha", "0.25", "--defect-weight", "2.0"],
          desc="320 + 过采样 + Focal(1.5, 0.25) + 缺陷类权重 2.0"),
-    dict(id="C", name="C_640_oversample", data=OS2_DATA, imgsz=640, batch=8,
-         extra=[], desc="640 + 过采样（batch 降到 8，内存所限）"),
+    dict(id="C", name="C_640_oversample", data=OS2_DATA, imgsz=640, batch=16,
+         extra=[], desc="640 + 过采样（batch 与 A/B/D 一致，只改分辨率）"),
 ]
 
 SUMMARY_FIELDS = [
@@ -64,6 +64,28 @@ METRIC_FIELDS = ["mAP50", "mAP50_95", "precision", "recall",
 
 def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+# ---------------------------------------------------------------- 防休眠
+def keep_awake(enable: bool = True) -> bool:
+    """训练期间阻止系统进入睡眠，避免长任务被中断（仅 Windows 生效）。
+
+    之前 C 组跑到第 2 轮时机器休眠，后台训练被直接杀掉。
+    ES_CONTINUOUS | ES_SYSTEM_REQUIRED 只影响"系统空闲睡眠"，不改变电源计划设置，
+    进程退出后自动失效。
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        ES_CONTINUOUS = 0x80000000
+        ES_SYSTEM_REQUIRED = 0x00000001
+        flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED if enable else ES_CONTINUOUS
+        ctypes.windll.kernel32.SetThreadExecutionState(flags)
+        return True
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------- 数据集
@@ -205,6 +227,8 @@ def main(argv=None):
 
     summary = load_summary()
     total_t0 = time.time()
+    if keep_awake(True):
+        log("[系统] 已阻止空闲休眠，训练结束后自动恢复")
 
     for g in selected:
         run_dir = ABLATION_ROOT / g["name"]
