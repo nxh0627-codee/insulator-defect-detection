@@ -12,10 +12,14 @@
 | fig06 | `fig06_conf_sweep.png` | 置信度阈值扫描：图级检出率 / 误报率 / 每图框数 | `insulator_yolo\runs\eval\conf_sweep\sweep.png` | 报告「业务口径」：三档工作点 |
 | fig07 | `fig07_leakage_nearest_dist.png` | pHash 最近邻汉明距离分布（阈值 12 的依据） | `make_figs.py 现场绘制（源：runs/leakage/nearest_dist.json）` | 报告「数据」：泄漏核查 |
 | fig08 | `fig08_sample_defect.jpg` | 缺陷样本标注示例（绿框绝缘子、红框缺陷） | `insulator_yolo\datasets\cplid\_check\d_157.jpg` | 报告「数据」：标注质量与合成缺陷说明 |
+| fig09 | `fig09_ablation_curves.png` | A（320）与 C（640）的验证曲线对比：左 mAP@0.5:0.95、右 box loss | `make_figs_ablation.py 现场绘制（源：runs/ablation/*/results.csv）` | 报告「消融」：分辨率的作用、轮数尚未饱和 |
+| fig10 | `fig10_C_detect_sample.jpg` | C 组权重在验证集缺陷图上的检测样例（缺陷框置信度 0.88） | `make_figs_ablation.py 现场推理（源图 d_018.jpg）` | 报告「实验结果」：最终模型效果 |
+| fig11 | `fig11_C_conf_sweep.png` | C 组权重的阈值扫描：图级检出率 / 误报率 / 缺陷 F1 | `make_figs_ablation.py（源：runs/eval/conf_sweep_C/sweep.csv）` | 报告「业务口径」：0.20–0.50 工作点区间 |
 
 ## 重新生成
 
 ```powershell
 cd insulator_yolo
-python make_figs.py
+python make_figs.py            # fig01 ~ fig08（基线产物整理）
+python make_figs_ablation.py   # fig09 ~ fig11（消融章节）
 ```
