@@ -1,0 +1,16 @@
+{
+  "weights": "runs\\ablation\\C_640_oversample\\weights\\best.pt",
+  "conf": 0.25,
+  "iou_threshold": 0.9,
+  "val_images": 170,
+  "val_defect_images": 50,
+  "images_with_hit": 17,
+  "image_level_recall": 0.34,
+  "gt_defect_boxes": 50,
+  "pred_defect_boxes": 50,
+  "fn": 0,
+  "fp": 33,
+  "loc_error": 33,
+  "fn_area_median": null,
+  "fp_conf_median": 0.838
+}

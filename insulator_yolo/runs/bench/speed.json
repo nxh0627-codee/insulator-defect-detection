@@ -1,0 +1,36 @@
+{
+  "rows": [
+    {
+      "model": "B_320",
+      "backend": "pt (torch cpu)",
+      "imgsz": 320,
+      "images": 20,
+      "ms_median": 40.2,
+      "ms_mean": 42.5,
+      "ms_p90": 54.2,
+      "fps_median": 24.87
+    },
+    {
+      "model": "C_640",
+      "backend": "pt (torch cpu)",
+      "imgsz": 640,
+      "images": 20,
+      "ms_median": 85.2,
+      "ms_mean": 86.1,
+      "ms_p90": 96.6,
+      "fps_median": 11.74
+    },
+    {
+      "model": "best.onnx",
+      "backend": "onnx (onnxruntime cpu, 8 threads)",
+      "imgsz": 640,
+      "images": 20,
+      "ms_median": 45.2,
+      "ms_mean": 45.2,
+      "ms_p90": 47.5,
+      "fps_median": 22.11,
+      "input": "[1, 3, 640, 640]"
+    }
+  ],
+  "when": "2026-11-28 11:59:44"
+}

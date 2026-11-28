@@ -79,13 +79,17 @@ def draw(img, gt, preds, path: Path):
 
 
 def main() -> int:
+    global OUT
     ap = argparse.ArgumentParser(description="验证集误差分析（漏检/误检/定位偏差）")
     ap.add_argument("--weights", type=Path, required=True)
     ap.add_argument("--conf", type=float, default=0.05, help="筛查工作点（默认 0.05，与报告一致）")
     ap.add_argument("--iou", type=float, default=0.5, help="匹配 IoU 阈值")
     ap.add_argument("--imgsz", type=int, default=320)
     ap.add_argument("--cases", type=int, default=20, help="每种错误导出的样例图数量")
+    ap.add_argument("--out", type=Path, default=OUT, help="产物目录（默认 runs/error_analysis）")
     args = ap.parse_args()
+
+    OUT = args.out
 
     from ultralytics import YOLO
 

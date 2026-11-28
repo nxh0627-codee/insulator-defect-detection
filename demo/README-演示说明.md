@@ -39,7 +39,17 @@ yolo export model=best.pt format=onnx imgsz=640 opset=12 simplify=False dynamic=
 
 导出后已做数值对齐校验：同一张验证集图片，ONNX + 手写前后处理 与 ultralytics 原生 `predict` 的框数一致（5 个），坐标偏差 ≤ 6 px。置信度有 ±0.04 的差异，来源是 letterbox 插值实现不同（PIL 双线性 vs 浏览器 canvas），不影响演示结论。
 
-**注意**：当前挂的是 `best.pt`（yolov8s / 150 轮预设 / 实际训到 33 轮 / 876-170 划分），不是计划书里的 A 组模型。等戴海青的 B/C/D 组跑完、选定最终模型后，替换 `assets/best.onnx` 即可，界面不用改。
+**当前挂的是最终模型 C 组**（640 + 缺陷过采样，30 轮，seed 42，缺陷 AP@0.5 0.9950 / AP@0.5:0.95 0.7608），
+来自 `insulator_yolo/runs/ablation/C_640_oversample/weights/best.pt`。换模型后重新做了对齐校验：
+
+```powershell
+python check_onnx.py --pt ..\insulator_yolo\runs\ablation\C_640_oversample\weights\best.pt `
+                     --onnx assets\best.onnx --img assets\sample\1400.jpg --imgsz 640
+# pt: 3 框 / onnx: 3 框，最大坐标偏差 5.2 px，最大置信度偏差 0.044 → 一致
+```
+
+以后换权重（比如再训出更强的模型）只要重导 onnx，再跑一遍 `check_onnx.py` 确认框数一致即可，界面不用改。
+注意 `assets/` 不入库，换机器要按最后一节重新导出/复制。
 
 ## 已知限制（v0.1）
 
