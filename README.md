@@ -41,6 +41,14 @@ C 组模型在验证集 170 张（缺陷 50 / 正常 120）、319 个标注框�
 > conf 在 0.20–0.50 之间时，检出率 100%、误报率 0%、缺陷 F1 = 1.0，模型对阈值不敏感，部署直接用默认 0.25。
 > 产物见 [`insulator_yolo/runs/eval/conf_sweep_C/`](insulator_yolo/runs/eval/conf_sweep_C/)（`sweep.csv` / `sweep.png` / `sweep.json`）。
 
+**速度与误差**（2026-11-28 实测，`bench_speed.py` / `error_analysis.py`）：
+
+- 推理：320 输入 40 ms/图（24.9 FPS）、640 输入 85 ms/图（11.7 FPS，torch CPU）；
+  640 权重导出 ONNX 后 45 ms/图（22.1 FPS），170 张验证图批量跑完约 8 秒。
+- 误差：部署点（conf 0.25 / IoU 0.5）上 50 个缺陷框**全部命中、零漏检、零误报**；
+  按 IoU 0.9 严格匹配时 33 个框只到 0.71–0.90（中位 0.863），说明 `AP@0.5` 与 `AP@0.5:0.95` 的差距
+  全部来自框的贴合度，而不是漏检/误报。详见 [`reports/误差分析-C组.md`](reports/误差分析-C组.md)。
+
 早期 8 轮基线（mAP@0.5 0.871 / 缺陷 AP@0.5 0.779）已被上面 30 轮四组消融取代，正文一律以 C 组数字为准；
 同一份代码换环境复现不出来的问题见 [`reports/A组复现结论.md`](reports/A组复现结论.md) 与 [`reports/复现记录.md`](reports/复现记录.md)。
 
