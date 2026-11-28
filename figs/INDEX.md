@@ -15,6 +15,9 @@
 | fig09 | `fig09_ablation_curves.png` | A（320）与 C（640）的验证曲线对比：左 mAP@0.5:0.95、右 box loss | `make_figs_ablation.py 现场绘制（源：runs/ablation/*/results.csv）` | 报告「消融」：分辨率的作用、轮数尚未饱和 |
 | fig10 | `fig10_C_detect_sample.jpg` | C 组权重在验证集缺陷图上的检测样例（缺陷框置信度 0.88） | `make_figs_ablation.py 现场推理（源图 d_018.jpg）` | 报告「实验结果」：最终模型效果 |
 | fig11 | `fig11_C_conf_sweep.png` | C 组权重的阈值扫描：图级检出率 / 误报率 / 缺陷 F1 | `make_figs_ablation.py（源：runs/eval/conf_sweep_C/sweep.csv）` | 报告「业务口径」：0.20–0.50 工作点区间 |
+| fig12 | `fig12_C_pr_curve.png` | 最终模型 C 的各类别 P-R 曲线 | `runs/ablation/eval/C_640_oversample_plots/BoxPR_curve.png` | 报告「实验结果」：最终模型整体性能（替换基线版 fig02） |
+| fig13 | `fig13_C_confusion_matrix.png` | 最终模型 C 的归一化混淆矩阵 | `runs/ablation/eval/C_640_oversample_plots/confusion_matrix_normalized.png` | 报告「实验结果」：漏检 / 误报比例（替换基线版 fig05） |
+| fig14 | `fig14_C_val_grid.jpg` | 验证集预测网格（16 张，含缺陷与正常） | `runs/ablation/eval/C_640_oversample_plots/val_batch0_pred.jpg` | 报告「实验结果」：批量检测效果一览 |
 
 ## 重新生成
 
