@@ -1,0 +1,9 @@
+{
+  "focal_gamma": 0.0,
+  "focal_alpha": 0.25,
+  "defect_weight": 1.0,
+  "cache": null,
+  "enabled": false,
+  "weights": "yolov8n.pt",
+  "finished_at": "2026-11-28 16:46:34"
+}
