@@ -1,6 +1,8 @@
 # 图表包索引（figs/）
 
-> 由 `python make_figs.py` 生成。图号在报告正文里直接引用（如「见图 fig02」）。
+> 由 `make_figs.py`（fig01–fig08）与 `make_figs_ablation.py`（fig09–fig14）共同维护；
+> 本脚本重写索引时**保留**另一脚本已登记的图号，不会把它们冲掉。
+> 图号在报告正文里直接引用（如「见图 fig02」）。
 
 | 编号 | 文件 | 内容 | 来源 | 建议用在 |
 |---|---|---|---|---|
@@ -24,5 +26,5 @@
 ```powershell
 cd insulator_yolo
 python make_figs.py            # fig01 ~ fig08（基线产物整理）
-python make_figs_ablation.py   # fig09 ~ fig11（消融章节）
+python make_figs_ablation.py   # fig09 ~ fig14（消融与最终模型 C）
 ```
